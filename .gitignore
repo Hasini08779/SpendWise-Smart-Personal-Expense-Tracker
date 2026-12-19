@@ -1,0 +1,42 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+instance/
+
+# SQLite database (auto-generated on startup)
+database/*.db
+*.db
+*.sqlite
+*.sqlite3
+
+# Pytest & cache
+.pytest_cache/
+.coverage
+htmlcov/
+
+# OS / IDE
+.DS_Store
+.vscode/
+.idea/
+*.log
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Local database backups
+*.dump
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Local database backups
+*.dump
+.overview_preview_server.py

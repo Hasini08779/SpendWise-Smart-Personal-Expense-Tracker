@@ -1,0 +1,135 @@
+<div class="overview-page">
+  <header class="overview-page-header">
+    <div class="overview-greeting">
+      <h1>Good afternoon, {{ user.name.split()[0] }}! <span aria-hidden="true">✦</span></h1>
+      <p class="overview-subtitle">Here's your financial overview for {{ 'this month' if selected_period.month == today.month and selected_period.year == today.year else selected_period.strftime('%B %Y') }}.</p>
+    </div>
+    <form class="overview-period-form" method="get" action="{{ url_for('dashboard') }}">
+      <input type="hidden" name="view" value="overview">
+      <span class="overview-calendar-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M16 2v4M8 2v4M3 9h18"/></svg></span>
+      <label class="overview-period-label" for="overview-month">Select month</label>
+      <select id="overview-month" name="month" aria-label="Select overview month">
+        {% for month_num in range(1, 13) %}
+        <option value="{{ month_num }}" {{ 'selected' if month_num == selected_month else '' }}>{{ ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][month_num - 1] }}</option>
+        {% endfor %}
+      </select>
+      <label class="overview-period-label overview-year-label" for="overview-year">Select year</label>
+      <input id="overview-year" name="year" type="number" min="2000" max="2100" value="{{ selected_year }}" aria-label="Select overview year">
+      <button class="overview-period-submit" type="submit" aria-label="Apply selected month">⌄</button>
+    </form>
+  </header>
+
+  <section class="overview-summary-grid" aria-label="Monthly financial summary">
+    <article class="overview-summary-card overview-summary-card--insights">
+      <div class="overview-summary-content">
+        <span class="overview-summary-icon" aria-hidden="true">↗</span>
+        <div class="overview-summary-copy">
+          <div class="overview-summary-top"><span>Spending Insights</span></div>
+          {% if top_category %}
+          <strong>{{ top_category.name }}</strong>
+          <small>{{ (top_category.total / total_month_category * 100)|round(1) }}% of expenses · {{ top_category.total|currency }} spent</small>
+          {% else %}
+          <strong>No spending</strong>
+          <small>No expense data for {{ selected_period.strftime('%B %Y') }}</small>
+          {% endif %}
+        </div>
+      </div>
+    </article>
+
+    <article class="overview-summary-card overview-summary-card--health">
+      <div class="overview-summary-content">
+        <span class="overview-summary-icon" aria-hidden="true">♡</span>
+        <div class="overview-summary-copy">
+          <div class="overview-summary-top"><span>Financial Health Score</span></div>
+          {% if financial_health_score is not none %}
+          <strong>{{ financial_health_score }}<span class="overview-score-outof">/100</span></strong>
+          <small>{{ financial_health_explanation }}</small>
+          {% else %}
+          <strong>—/100</strong>
+          <small>Add expenses to calculate your score</small>
+          {% endif %}
+        </div>
+      </div>
+    </article>
+
+    <article class="overview-summary-card overview-summary-card--expenses">
+      <div class="overview-summary-content">
+        <span class="overview-summary-icon" aria-hidden="true">↗</span>
+        <div class="overview-summary-copy">
+          <div class="overview-summary-top"><span>Total Expenses</span></div>
+          <strong>{{ data.month_expenses|currency }}</strong>
+          {% if current_spend_change is not none %}
+          <div class="overview-summary-note {{ 'is-down' if current_spend_change < 0 else ('is-up' if current_spend_change > 0 else '') }}"><span class="overview-note-arrow">{{ '↓' if current_spend_change < 0 else ('↑' if current_spend_change > 0 else '→') }}</span>{{ current_spend_change|abs|round(1) }}% vs. {{ data.previous_month_label|default('last month') }}</div>
+          {% else %}
+          <small>{{ data.month_transactions }} transactions · {{ selected_period.strftime('%B %Y') }}</small>
+          {% endif %}
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <section class="overview-content-grid" aria-label="Spending and monthly trends">
+    <article class="panel overview-panel overview-spending-panel">
+      <div class="overview-panel-heading"><div><h2>Spending Overview</h2></div><a class="overview-text-link" href="{{ url_for('dashboard', view='expenses') }}">View Details <span>→</span></a></div>
+      {% if overview_categories and total_month_category > 0 %}
+      <div class="overview-spending-content">
+        <div class="overview-donut-wrap">
+          <svg class="overview-donut" viewBox="0 0 180 180" role="img" aria-label="Expense distribution by category"><circle class="overview-donut-track" cx="90" cy="90" r="67" />{% set donut_state = namespace(offset=0.0) %}{% for item in overview_categories %}{% set segment_length = item.total / total_month_category * 420.973 %}<circle class="overview-donut-segment" cx="90" cy="90" r="67" stroke="{{ donut_palette[loop.index0] }}" stroke-dasharray="{{ segment_length }} {{ 420.973 - segment_length }}" stroke-dashoffset="{{ 0 - donut_state.offset }}" transform="rotate(-90 90 90)" />{% set donut_state.offset = donut_state.offset + segment_length %}{% endfor %}</svg>
+          <div class="overview-donut-center"><strong>{{ data.month_expenses|currency }}</strong><small>Total Spent</small></div>
+        </div>
+        <div class="overview-category-legend">
+          {% for item in overview_categories %}<div class="overview-legend-item"><span class="overview-legend-swatch"></span><div class="overview-legend-copy"><b>{{ item.name }}</b><small>{{ item.total|currency }}</small></div><strong>{{ (item.total / total_month_category * 100)|round(1) }}%</strong></div>{% endfor %}
+        </div>
+      </div>
+      {% else %}
+      <div class="overview-empty-state"><span aria-hidden="true">◌</span><b>No spending recorded</b><small>Category distribution will appear after you add expenses for this month.</small></div>
+      {% endif %}
+    </article>
+
+    <article class="panel overview-panel overview-trend-panel">
+      <div class="overview-panel-heading"><div><h2>Monthly Trend</h2></div></div>
+      {% set weekly_rows = data.get('weekly_comparison', []) %}
+      {% if max_weekly_expense > 0 %}
+      <div class="overview-trend-legend"><span><i class="overview-legend-this"></i>This Month</span><span><i class="overview-legend-last"></i>Last Month</span></div>
+      <div class="overview-trend-chart-wrap"><svg class="overview-trend-chart" viewBox="0 0 500 190" role="img" aria-label="Weekly expenses"><line class="overview-chart-grid" x1="60" y1="45" x2="470" y2="45"/><line class="overview-chart-grid" x1="60" y1="80" x2="470" y2="80"/><line class="overview-chart-grid" x1="60" y1="115" x2="470" y2="115"/><line class="overview-chart-grid" x1="60" y1="150" x2="470" y2="150"/>{% set current_points = namespace(value='') %}{% set previous_points = namespace(value='') %}{% for week in weekly_rows %}{% set x = 78 + loop.index0 * 120 %}{% set current_y = 150 - (week.this_month / max_weekly_expense * 100) %}{% set previous_y = 150 - (week.last_month / max_weekly_expense * 100) %}{% set current_points.value = current_points.value ~ x ~ ',' ~ current_y ~ ' ' %}{% set previous_points.value = previous_points.value ~ x ~ ',' ~ previous_y ~ ' ' %}<circle class="overview-trend-point overview-trend-point--this" cx="{{ x }}" cy="{{ current_y }}" r="4"/><circle class="overview-trend-point overview-trend-point--last" cx="{{ x }}" cy="{{ previous_y }}" r="4"/><text class="overview-chart-label" x="{{ x }}" y="178" text-anchor="middle">Week {{ loop.index }}</text>{% endfor %}<polyline class="overview-trend-line overview-trend-line--last" points="{{ previous_points.value }}"/><polyline class="overview-trend-line overview-trend-line--this" points="{{ current_points.value }}"/></svg></div>
+      {% else %}
+      <div class="overview-empty-state"><span aria-hidden="true">↗</span><b>No trend to compare yet</b><small>Weekly comparisons appear when either month has recorded expenses.</small></div>
+      {% endif %}
+    </article>
+  </section>
+
+  <section class="overview-content-grid overview-content-grid--lower" aria-label="Budgets and recent transactions">
+    <article class="panel overview-panel overview-budget-panel">
+      <div class="overview-panel-heading"><div><h2>Budget Progress</h2></div><a class="overview-text-link" href="{{ url_for('dashboard', view='budgets', month=selected_month, year=selected_year) }}">View Budgets <span>→</span></a></div>
+      {% if budget_tracking %}
+      <div class="overview-budget-list">
+        {% for item in budget_tracking[:3] %}<div class="overview-budget-item"><span class="overview-budget-icon" aria-hidden="true">₹</span><div class="overview-budget-copy"><div class="overview-budget-top"><b>{{ item.category }}</b><span>{{ item.utilization_pct|round(1) }}%</span></div><progress class="overview-budget-progress {{ 'is-over' if item.utilization_pct >= 100 else '' }}" value="{{ [item.utilization_pct, 100]|min }}" max="100"></progress></div></div>{% endfor %}
+      </div>
+      {% else %}
+      <div class="overview-empty-state overview-budget-empty"><span aria-hidden="true">◷</span><b>No category budgets yet</b><small>Set a monthly limit to keep track of your spending.</small><a class="overview-text-link" href="{{ url_for('dashboard', view='budgets', month=selected_month, year=selected_year) }}">Create a budget <span>→</span></a></div>
+      {% endif %}
+    </article>
+
+    <article class="panel overview-panel overview-recent-panel">
+      <div class="overview-panel-heading"><div><h2>Recent Transactions</h2></div><a class="overview-text-link" href="{{ url_for('dashboard', view='expenses') }}">View All <span>→</span></a></div>
+      {% if expense_rows %}
+      <div class="overview-transaction-list">
+        {% for item in expense_rows[:3] %}<article class="overview-transaction-item"><span class="overview-transaction-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 3h14v18l-3-2-4 2-4-2-3 2z"/><path d="M8 8h8M8 12h8"/></svg></span><div class="overview-transaction-copy"><b>{{ item.description }}</b><small>{{ item.category }} <span>·</span> {{ item.date }}</small></div><strong class="overview-transaction-amount">−{{ item.amount|currency }}</strong></article>{% endfor %}
+      </div>
+      {% else %}
+      <div class="overview-empty-state"><span aria-hidden="true">↗</span><b>No transactions this month</b><small>Recent activity will appear here as you record expenses.</small></div>
+      {% endif %}
+    </article>
+  </section>
+
+  <section class="overview-highlight-grid" aria-label="Financial highlights">
+    <article class="overview-highlight-card overview-highlight-card--status">
+      <span class="overview-highlight-icon" aria-hidden="true">✦</span>
+      <div><b>{% if current_spend_change is not none and current_spend_change < 0 %}You're on track! 🎉{% else %}Your spending snapshot{% endif %}</b><p>{% if data.month_transactions > 0 and current_spend_change is not none and current_spend_change < 0 %}Your spending is {{ current_spend_change|abs|round(1) }}% lower than last month.{% elif data.month_transactions > 0 and current_spend_change is not none and current_spend_change > 0 %}Your spending is {{ current_spend_change|round(1) }}% higher than last month.{% elif data.month_transactions > 0 %}You've recorded {{ data.month_transactions }} transactions across {{ data.categories|length }} categories.{% else %}Track your spending here as you add expenses this month.{% endif %}</p></div>
+    </article>
+    <article class="overview-highlight-card overview-highlight-card--saving">
+      <span class="overview-highlight-icon" aria-hidden="true">♡</span>
+      <div><a class="overview-saving-link" href="{{ url_for('dashboard', view='budgets', month=selected_month, year=selected_year) }}">Keep going towards your goals! 💜</a></div>
+    </article>
+  </section>
+</div>

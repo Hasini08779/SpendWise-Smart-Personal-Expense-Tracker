@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>{{ view|title }} · FinSight AI</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css', v='core-sidebar-consistency-10' if view in ['overview', 'expenses', 'budgets', 'settings'] else 'dashboard-shared-1') }}">
+  <script defer src="{{ url_for('static', filename='js/auth.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='js/dashboard.js', v='expenses-actions-1') }}"></script>
+</head>
+<body class="dashboard-page {{ 'core-dashboard-view' if view in ['overview', 'expenses', 'budgets', 'settings'] else '' }} {{ 'overview-view' if view == 'overview' else '' }} {{ 'expenses-view' if view == 'expenses' else '' }} {{ 'budgets-view' if view == 'budgets' else '' }} {{ 'settings-view' if view == 'settings' else '' }}">
+  <div class="ambient ambient--top" aria-hidden="true"></div><div class="ambient ambient--bottom" aria-hidden="true"></div>
+  <div class="dash-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="side-brand" href="{{ url_for('dashboard') }}">
+        <span class="side-brand-mark"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M5 29 14 20l6 4 14-16"/><path d="M24 8h10v10"/><path d="M7 32h5v4H7zm9-7h5v11h-5zm9-5h5v16h-5zm9-9h5v25h-5z"/></svg></span>
+        <span>FinSight <b>AI</b><small>PERSONAL FINANCE</small></span>
+      </a>
+      <div class="side-label">WORKSPACE</div>
+      <nav class="side-nav" aria-label="Dashboard navigation">
+        {% set nav_items = [('overview','Overview','grid'),('expenses','Expenses','receipt'),('budgets','Budgets','pie'),('settings','Settings','settings')] %}
+        {% for key, label, icon in nav_items %}
+        <a href="{{ url_for('dashboard', view=key) }}" class="side-link {{ 'active' if view == key else '' }}">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            {% if icon == 'grid' %}<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>
+            {% elif icon == 'receipt' %}<path d="M5 3h14v18l-3-2-4 2-4-2-3 2z"/><path d="M8 8h8M8 12h8M8 16h4"/>
+            {% elif icon == 'pie' %}<path d="M11 3a9 9 0 1 0 10 10H11z"/><path d="M14 3v7h7a9 9 0 0 0-7-7z"/>
+            {% else %}<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.7 1.7-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5v.2h-2.4v-.2a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1L8 17l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H6.7v-2.4h.2a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9L8 8.6l1.7-1.7.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.5v-.2h2.4v.2a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1 1.7 1.7-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.5 1h.2V14h-.2a1.7 1.7 0 0 0-1.5 1z"/>{% endif %}
+          </svg><span>{{ label }}</span>{% if key == 'budgets' and budget_alerts %}<i class="nav-dot"></i>{% endif %}
+        </a>
+        {% endfor %}
+        {% if view in ['overview', 'expenses', 'budgets', 'settings'] %}
+        <form class="overview-logout-form" method="post" action="{{ url_for('logout') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="side-link overview-logout-link" type="submit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg><span>Logout</span></button>
+        </form>
+        {% endif %}
+      </nav>
+      <div class="sidebar-bottom">
+        {% if view in ['overview', 'expenses', 'budgets', 'settings'] %}
+        <div class="overview-savings-art" aria-label="Savings illustration"><svg viewBox="0 0 150 112" role="img" aria-hidden="true"><path class="savings-art-leaf" d="M76 71C42 69 36 49 43 29c22 2 38 14 33 42Zm3 1c2-29 17-44 41-45 3 21-8 39-41 45Z"/><path class="savings-art-stem" d="M77 81c0-19 0-35-5-49m7 39c7-17 18-30 34-40"/><path class="savings-art-coin" d="M42 84c0-7 14-13 32-13s32 6 32 13-14 13-32 13-32-6-32-13Z"/><path class="savings-art-coin" d="M42 84v9c0 7 14 13 32 13s32-6 32-13v-9"/><path class="savings-art-pot" d="M53 76h42l-5 25H58z"/><path class="savings-art-coin-line" d="M68 85h12m-6-6v12"/><circle class="savings-art-spark" cx="29" cy="49" r="3"/><circle class="savings-art-spark" cx="123" cy="65" r="3"/></svg><b>Little by little</b><small>your savings grow</small></div>
+        {% else %}
+        <div class="side-help"><span class="help-icon">?</span><div><b>Your money, in focus</b><small>Private to your account</small></div></div>
+        {% endif %}
+        <div class="side-profile"><span class="avatar">{{ user.name[:1]|upper }}</span><div class="profile-copy"><b>{{ user.name }}</b><small>{{ user.email }}</small></div>{% if view != 'overview' %}<form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="logout-icon" title="Sign out" aria-label="Sign out"><svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg></button></form>{% endif %}</div>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="top-header">
+        <button class="mobile-menu" type="button" id="mobile-menu" aria-label="Open navigation"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+        <div class="breadcrumbs"><span>Workspace</span><b>/</b><strong>{{ view|title }}</strong></div>
+        <div class="header-actions">
+          <button class="icon-button" type="button" aria-label="Notifications" data-notification-toggle><svg viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>{% if budget_alerts %}<i></i>{% endif %}</button>
+          <div class="theme-switch" role="group" aria-label="Choose color theme"><button class="theme-option theme-option--dark" type="button" data-theme-choice="dark" aria-pressed="false" aria-label="Use dark mode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 15.1A8.4 8.4 0 0 1 8.9 3.8 8.6 8.6 0 1 0 20.2 15.1Z"/></svg></button><button class="theme-option theme-option--light" type="button" data-theme-choice="light" aria-pressed="false" aria-label="Use light mode"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg></button><span class="theme-thumb" aria-hidden="true"></span></div>
+          <details class="profile-menu"><summary><span class="avatar avatar--small">{{ user.name[:1]|upper }}</span><span class="profile-name">{{ user.name }}</span><svg class="chevron" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></summary><div class="profile-pop"><b>{{ user.name }}</b><small>{{ user.email }}</small><a href="{{ url_for('dashboard', view='settings') }}">Account settings</a><form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit">Sign out</button></form></div></details>
+        </div>
+      </header>
+
+      <section class="page-content">
+        {% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}<div class="toast-stack">{% for category, message in messages %}<div class="toast toast--{{ category }}" role="status">{{ message }}</div>{% endfor %}</div>{% endif %}{% endwith %}
+        {% if error %}<div class="notice notice--error" role="alert">{{ error }}</div>{% else %}
+
+        {% if view == 'overview' %}
+          {% include 'partials/overview.html' %}
+
+        {% elif view == 'expenses' %}
+          <div class="welcome-row"><div><p class="eyebrow">YOUR ACTIVITY</p><h1>Expenses</h1><p class="page-subtitle">Review and manage transactions tied to your account.</p></div><a class="button-primary add-expense-trigger" href="#quick-add"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add Expense</a></div>
+          {% if data %}<div class="expense-summary-grid"><article class="kpi-card"><span>Total budget</span><strong>{{ budget_overview.total_budgeted|default(0)|currency }}</strong><small>{{ today.strftime('%B %Y') }}</small></article><article class="kpi-card"><span>Total spent</span><strong>{{ budget_overview.total_actual_spent|default(0)|currency }}</strong><small>{{ budget_overview.overall_utilization_pct|default(0)|round(1) }}% of budget used</small></article><article class="kpi-card"><span>Remaining balance</span><strong>{{ budget_overview.total_remaining|default(0)|currency }}</strong><small>Available across budgeted categories</small></article><article class="kpi-card"><span>Transactions</span><strong>{{ data.month_expenses|currency }}</strong><small>{{ data.month_transactions }} transactions this month</small></article></div>{% endif %}
+          <div class="panel filter-panel"><form class="filter-form" method="get"><input type="hidden" name="view" value="expenses"><label>Search<input name="q" type="search" value="{{ request.args.get('q','') }}" placeholder="Merchant, description, ID"></label><label>Category<select name="category"><option value="">All categories</option>{% for category in categories %}<option value="{{ category }}" {{ 'selected' if request.args.get('category') == category else '' }}>{{ category }}</option>{% endfor %}</select></label><button class="button-secondary" type="submit">Apply filters</button><a class="clear-link" href="{{ url_for('dashboard', view='expenses') }}">Clear</a></form></div>
+          {% include 'partials/transactions.html' %}
+
+        {% elif view == 'budgets' %}
+          <div class="welcome-row budget-welcome"><div><p class="eyebrow">PLAN WITH INTENTION</p><h1>Monthly Budgets</h1><p class="page-subtitle">{{ 'Choose at least one category limit before adding expenses.' if not budget_overview.has_budgets else 'Review, add or edit your monthly category limits.' }}</p><span class="budget-period-chip">{{ selected_period.strftime('%B %Y') }}</span></div>{% if budget_overview.has_budgets %}<a class="button-primary" href="{{ url_for('dashboard', view='expenses') }}">Go to Expenses <span>→</span></a>{% endif %}</div>
+          <form class="budget-period-form" method="get"><input type="hidden" name="view" value="budgets"><label>Month<select name="month" aria-label="Budget month">{% for month_num in range(1,13) %}<option value="{{ month_num }}" {{ 'selected' if month_num == selected_month else '' }}>{{ ["January","February","March","April","May","June","July","August","September","October","November","December"][month_num-1] }}</option>{% endfor %}</select></label><label>Year<input name="year" type="number" min="2000" max="2100" value="{{ selected_year }}" aria-label="Budget year"></label><button class="button-secondary" type="submit">Apply period</button></form>
+          <div class="budget-summary-grid"><article class="kpi-card"><span>Total Budget</span><strong>{{ budget_overview.total_budgeted|default(0)|currency }}</strong><small>{{ selected_period.strftime('%B %Y') }}</small></article><article class="kpi-card"><span>Total Spent</span><strong>{{ budget_overview.total_actual_spent|default(0)|currency }}</strong><small>{{ budget_overview.categories_budgeted|default(0) }} budgeted categories</small></article><article class="kpi-card"><span>Available Balance</span><strong>{{ budget_overview.total_remaining|default(0)|currency }}</strong><small>Unused budget remaining</small></article></div>
+          {% set healthcare_alerts = budget_alerts|selectattr('category','equalto','Healthcare')|list %}
+          {% set ns = namespace(has_other_alert=false) %}
+          {% for alert in budget_alerts %}{% set normalized_category = alert.category|lower|replace(' ','')|trim %}{% if normalized_category != 'healthcare' %}{% set ns.has_other_alert = true %}{% endif %}{% endfor %}
+          {% if ns.has_other_alert %}<div class="alert-stack">{% for alert in budget_alerts %}{% set normalized_category = alert.category|lower|replace(' ','')|trim %}{% if normalized_category != 'healthcare' %}<div class="budget-alert budget-alert--{{ alert.severity }}"><span>{{ '!' if alert.severity == 'critical' else '↗' }}</span><div><b>{{ alert.category }}</b><p>{{ alert.message }}</p></div></div>{% endif %}{% endfor %}</div>{% elif not budget_overview.has_budgets %}<div class="empty-inline">Set up a monthly budget to receive spending alerts.</div>{% endif %}
+          <div class="budget-layout"><section class="panel category-budget-panel"><div class="panel-heading"><div><h3>Category Budgets</h3><p>Allocated, spent and remaining amounts.</p></div></div>{% if budget_tracking %}<div class="budget-card-grid">{% for item in budget_tracking %}<article class="budget-category-card"><div class="budget-category-head"><span class="budget-category-icon">{% if 'food' in item.category|lower or 'grocery' in item.category|lower %}🛒{% elif 'bill' in item.category|lower %}🧾{% elif 'entertain' in item.category|lower %}🎬{% elif 'shop' in item.category|lower %}🛍️{% elif 'travel' in item.category|lower or 'transport' in item.category|lower %}🚕{% else %}₹{% endif %}</span><div><b>{{ item.category }}</b><small>{{ item.category_type }}</small></div><span class="budget-status {{ 'status-over' if item.utilization_pct >= 100 else ('status-near' if item.utilization_pct >= 80 else 'status-track') }}">{{ 'Over Budget' if item.utilization_pct >= 100 else ('Near Limit' if item.utilization_pct >= 80 else 'On Track') }}</span></div><div class="budget-category-amounts"><div><small>Allocated</small><b>{{ item.budget_amount|currency }}</b></div><div><small>Spent</small><b>{{ item.actual_spent|currency }}</b></div><div><small>Remaining</small><b>{{ item.remaining_budget|currency }}</b></div></div><progress class="budget-progress {{ 'is-over' if item.utilization_pct >= 100 else '' }}" value="{{ [item.utilization_pct,100]|min }}" max="100"></progress><div class="budget-row-bottom"><span>{{ item.utilization_pct|round(1) }}% used</span><div class="budget-row-actions"><button class="edit-budget-button" type="button" data-budget-category="{{ item.category }}" data-budget-amount="{{ '%.2f'|format(item.budget_amount) }}">Edit Budget</button><form method="post" action="{{ url_for('dashboard_delete_budget', budget_id=item.budget_id) }}" data-confirm="Delete the {{ item.category }} budget category?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="month" value="{{ selected_month }}"><input type="hidden" name="year" value="{{ selected_year }}"><button class="remove-button" type="submit">Delete Category</button></form></div></div></article>{% endfor %}</div>{% else %}<div class="empty-inline">No budgets for {{ selected_period.strftime('%B %Y') }} yet. Add a category to start tracking.</div>{% endif %}</section>
+          <section class="panel budget-create" id="budget-setup"><div class="panel-heading"><div><h3 id="budget-form-title">Add Category</h3><p>Set or update a monthly limit.</p></div></div><form method="post" action="{{ url_for('dashboard_save_budget') }}" class="stack-form" id="budget-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label>Category<select name="category" id="budget-category" required>{% for category in categories %}<option value="{{ category }}">{{ category }}</option>{% endfor %}</select></label><label>Monthly amount<input name="amount" id="budget-amount" type="number" min="0.01" step="0.01" placeholder="0.00" required></label><input type="hidden" name="month" value="{{ selected_month }}"><input type="hidden" name="year" value="{{ selected_year }}"><button type="submit" class="button-primary" id="budget-submit">Save budget</button></form></section></div>
+          {% if budget_overview.has_budgets and not budget_alerts %}<div class="budget-positive"><span>✓</span><div><b>Everything looks healthy</b><p>Your spending is within your budget limits.</p></div></div>{% endif %}
+          <div class="panel overall-budget-progress"><div class="budget-row-top"><div><b>Overall Budget Progress</b><small>{{ selected_period.strftime('%B %Y') }}</small></div><b class="budget-progress-value">{{ budget_overview.overall_utilization_pct|default(0)|round(1) }}%</b></div><progress class="budget-progress {{ 'is-over' if budget_overview.overall_utilization_pct|default(0) > 100 else '' }}" value="{{ [budget_overview.overall_utilization_pct|default(0),100]|min }}" max="100"></progress></div>
+
+          <div class="alert-stack healthcare-bottom-alert">{% for alert in budget_alerts %}{% set normalized_category = alert.category|lower|replace(' ','')|trim %}{% if normalized_category == 'healthcare' %}<div class="budget-alert budget-alert--{{ alert.severity }}"><span>{{ '!' if alert.severity == 'critical' else '↗' }}</span><div><b>{{ alert.category }}</b><p>{{ alert.message }}</p></div></div>{% endif %}{% endfor %}</div>
+
+        {% elif view == 'reports' %}
+          <div class="welcome-row"><div><p class="eyebrow">YOUR DATA, YOUR VIEW</p><h1>Reports</h1><p class="page-subtitle">Export your transaction history or review your current period.</p></div><a class="button-primary" href="{{ url_for('dashboard_export_expenses') }}"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/></svg>Download CSV</a></div>
+          <div class="report-grid"><article class="panel"><span class="feature-chip-label">ALL-TIME EXPENSES</span><h2>{{ data.total_expenses|currency }}</h2><p>Across {{ data.total_transactions }} transactions belonging to your account.</p></article><article class="panel"><span class="feature-chip-label">THIS MONTH</span><h2>{{ data.month_expenses|currency }}</h2><p>{{ data.month_transactions }} recorded transactions this month.</p></article><article class="panel"><span class="feature-chip-label">DATA EXPORT</span><h2>Expense history</h2><p>CSV export includes only the signed-in account’s transaction records.</p><a class="text-link" href="{{ url_for('dashboard_export_expenses') }}">Export expense CSV <span>→</span></a></article></div>
+
+        {% elif view == 'settings' %}
+          <div class="welcome-row settings-welcome"><div><p class="eyebrow">ACCOUNT</p><h1>Settings</h1><p class="page-subtitle">Your profile and display preferences.</p></div></div>
+          <div class="settings-grid">
+            <section class="panel settings-panel settings-card settings-profile-card">
+              <div class="settings-card-heading"><span class="feature-chip-label">PROFILE INFORMATION</span></div>
+              <div class="settings-profile-content"><div class="settings-avatar" aria-hidden="true">{{ user.name[:1]|upper }}</div><div class="settings-profile-copy"><h2>{{ user.name }}</h2><p>{{ user.email }}</p><small>Account ID {{ user.user_id }}</small></div></div>
+            </section>
+
+            <section class="panel settings-card settings-appearance-card">
+              <div class="settings-card-heading"><span class="feature-chip-label">APPEARANCE</span><h3>Color theme</h3><p>Use the top-header toggle to change your display theme.</p></div>
+              <div class="settings-current-theme" role="status" aria-live="polite"><span>Current theme</span><b id="settings-current-theme">Light</b></div>
+            </section>
+
+            <section class="panel settings-card settings-account-card">
+              <div class="settings-card-heading"><span class="feature-chip-label">ACCOUNT</span><h3>Session</h3><p>Signed in as {{ user.email }}</p></div>
+              <form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="settings-logout-button" type="submit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg>Sign out</button></form>
+            </section>
+          </div>
+        {% endif %}
+        {% endif %}
+      </section>
+    </main>
+    <div class="mobile-backdrop" id="mobile-backdrop"></div>
+  </div>
+  <div class="notification-pop" id="notification-pop" hidden>{% if budget_alerts %}<b>{{ budget_alerts|length }} budget alert{{ '' if budget_alerts|length == 1 else 's' }}</b>{% for alert in budget_alerts[:3] %}<p>{{ alert.message }}</p>{% endfor %}{% else %}<b>You’re all caught up</b><p>No active budget alerts.</p>{% endif %}</div>
+    {% if budget_overview.has_budgets %}<details class="quick-add-dock" id="quick-add"><summary aria-label="Add expense">+</summary><div class="quick-dock-card"><div class="panel-heading"><div><h3>Add Expense</h3><p>Saved to your account</p></div></div>{% include 'partials/expense_form.html' %}</div></details>{% endif %}
+</body>
+</html>
