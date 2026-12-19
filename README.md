@@ -1,4 +1,6 @@
-# Personal Expense Analytics and Spending Insights Platform
+# ## PROJECT Details
+- **Intern ID:** CIS1306
+- **Project Name:** SpendWise – Smart Personal Expense Tracker
 
 An intermediate-level Python data analytics web application designed to track personal expenses, analyze spending patterns, manage category budgets, and surface actionable financial insights through interactive visualizations.
 
