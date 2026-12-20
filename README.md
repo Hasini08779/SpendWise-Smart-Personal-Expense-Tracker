@@ -1,7 +1,10 @@
 # SpendWise – Smart Personal Expense Tracker
 
-- **Intern ID:** CIS1306
-- **Project Name:** SpendWise – Smart Personal Expense Tracker
+**Intern ID:** CIS1306
+**Full Name:** Darsi Hasini
+**No. of Weeks:** 4 Weeks
+**Project Name:** Personal expense tracker 
+**Internship:** CODTECH IT Solutions, Data Analytics
 
 SpendWise is a personal expense analytics and budgeting application for recording transactions, reviewing spending patterns, managing category budgets, and surfacing actionable financial insights.
 
